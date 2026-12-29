@@ -4,6 +4,8 @@
 
 Runs locally. Never deletes your files. One click restores your original wallpaper.
 
+**[Download for Windows](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases/latest)** · [All releases](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases)
+
 ![Super Dream Wallpaper Studio console](docs/images/hero-console-en.png)
 
 ---
@@ -39,37 +41,46 @@ The studio only records each file's location, name, type, and size in:
 
 Removing an item from the library removes its registration only. Releasing the wallpaper stops playback and restores the desktop — it does **not** delete the source files or uninstall the app.
 
-## Running the current development build
+## Download for Windows
 
-**Requirements**
+Get the latest build from the [Releases page](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases/latest).
 
-- Windows 10 or Windows 11
-- Microsoft Edge (Chromium)
+1. Download `SuperDreamWallpaperStudio-1.0.0.exe`.
+2. Double-click it to run — no Python installation is required.
+3. If Windows shows a SmartScreen prompt (the executable is not code-signed yet), click **More info** and then **Run anyway**.
+4. Click **Add media**, choose a clip, and click **Apply as wallpaper**. Use **Release & restore** to bring your original wallpaper back.
+
+Windows 10 or Windows 11 and Microsoft Edge (Chromium) are required.
+
+You can also verify the download with its SHA256 checksum listed in the [release notes](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases).
+
+## Run from source
+
+If you prefer to run the source directly:
+
+- Windows 10/11 with Microsoft Edge (Chromium)
 - Python 3.10+ (the core uses the Python standard library; no third-party packages are required)
-
-From the project folder:
 
 ```powershell
 python studio.py
 ```
 
-The console opens in its own Edge app window. Use **Add media**, choose a clip, and click **Apply as wallpaper**.
-
-> The full application source is included in this repository and runs directly from source with Python and Microsoft Edge (see below). The signed Windows installer, code signing, and auto-update flow are still being finalized, so a packaged Release is not available yet.
+The console opens in its own Edge app window.
 
 ## Current status
 
-**Available in the beta build**
+**Included in v1.0.0**
 
 - Desktop-layer embedding and one-click release/restore
 - Video/GIF playback with loop, audio, fade, and fit controls
 - Single-media workflow and a multi-item library
 - Optional sign-in start and background watcher
 - Bilingual English / Simplified Chinese interface
+- Portable Windows executable
 
 **On the roadmap**
 
-- Packaged Windows installer and uninstaller
+- Code signing, an optional installer/uninstaller, and auto-update
 - Seamless crossfade between clips
 - Playlist / multi-item rotation
 - Per-monitor and scheduling options
