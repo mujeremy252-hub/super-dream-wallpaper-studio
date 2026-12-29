@@ -2,7 +2,7 @@
 
 **Turn any video or GIF into a living Windows wallpaper — while your desktop icons stay exactly where they are.**
 
-Runs locally. Never deletes your files. One click restores your original wallpaper.
+Runs locally. Never moves or deletes your original files. One click restores your original wallpaper.
 
 **[Download for Windows](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases/latest)** · [All releases](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases)
 
@@ -18,41 +18,48 @@ When you release the wallpaper, the playback layer is hidden and the desktop is 
 
 ## Features
 
-- **Video & GIF support** — MP4, WebM, MOV, MKV, and animated GIF.
+- **Video & GIF support** — MP4, WebM, MOV, MKV, AVI, and animated GIF.
+- **Drag, drop, or pick** — drag files straight into the window or use the built-in file picker; add several at once and browse them in the Library.
+- **Single view or media library** — work with one clip, or collect multiple items and switch between them.
 - **Live playback controls**
   - Loop on/off
   - Optional audio (muted by default)
   - Fade when switching media
   - Fit modes: **Crop fill**, **Fit inside**, and **Stretch**
-- **Single picker or media library** — open one file, or add several and browse them in the Library.
-- **Apply / Reapply / Release & restore** — switch clips immediately and restore the desktop without touching your media files.
+- **Apply / Reapply / Release & restore** — switch clips immediately and restore the desktop without touching your original media files.
 - **Start with Windows** — an optional background watcher restores the active wallpaper after login.
 - **Closing the console does not stop playback** — the wallpaper keeps running; reopen the studio to change or release it.
 - **English and Simplified Chinese UI** — switch languages from the console.
-- **Local-first** — media is served only through a loopback (`127.0.0.1`) service. Original files are never copied, moved, or deleted; the app stores their paths and your settings locally.
+- **Local-first** — media is served only through a loopback (`127.0.0.1`) service. Your original files are never moved or deleted. Files imported from the picker or drag-and-drop are copied into a local in-app library; items registered by absolute path are read in place.
 
 ## How media is stored
 
-The studio only records each file's location, name, type, and size in:
+Settings and the media index (name, type, size, and location) are kept in:
 
 ```
 %LOCALAPPDATA%\DreamCubeStudio\config.json
 ```
 
-Removing an item from the library removes its registration only. Releasing the wallpaper stops playback and restores the desktop — it does **not** delete the source files or uninstall the app.
+Files added with the built-in picker or by drag-and-drop are copied into:
+
+```
+%LOCALAPPDATA%\DreamCubeStudio\library
+```
+
+Your original files stay exactly where they are and are never moved or deleted. Removing an imported item from the library also removes its copy inside the app library; an item registered from an external path only removes that registration and never deletes the source file. Releasing the wallpaper stops playback and restores the desktop — it does **not** uninstall the app.
 
 ## Download for Windows
 
 Get the latest build from the [Releases page](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases/latest).
 
-1. Download `SuperDreamWallpaperStudio-1.0.0.exe`.
+1. Download the latest `SuperDreamWallpaperStudio-<version>.exe` asset (for example `SuperDreamWallpaperStudio-1.0.1.exe`).
 2. Double-click it to run — no Python installation is required.
 3. If Windows shows a SmartScreen prompt (the executable is not code-signed yet), click **More info** and then **Run anyway**.
-4. Click **Add media**, choose a clip, and click **Apply as wallpaper**. Use **Release & restore** to bring your original wallpaper back.
+4. Click **Add media**, or simply drag a video/GIF into the window, then click **Apply as wallpaper**. Use **Release & restore** to bring your original wallpaper back.
 
 Windows 10 or Windows 11 and Microsoft Edge (Chromium) are required.
 
-You can also verify the download with its SHA256 checksum listed in the [release notes](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases).
+The SHA256 checksum of each build is listed in its [release notes](https://github.com/mujeremy252-hub/super-dream-wallpaper-studio/releases).
 
 ## Run from source
 
@@ -68,6 +75,11 @@ python studio.py
 The console opens in its own Edge app window.
 
 ## Current status
+
+**v1.0.1**
+
+- Fixed adding media from the packaged build: drag-and-drop and the in-app file picker now import files reliably into a local library instead of depending on the native dialog.
+- Removing an imported item also cleans up its copy in the app library; external source files are still never deleted.
 
 **Included in v1.0.0**
 
@@ -87,4 +99,4 @@ The console opens in its own Edge app window.
 
 ## Privacy
 
-All processing happens on your machine. Media is read from local paths and exposed only to the local console/player over loopback. Nothing is uploaded by the wallpaper engine.
+All processing happens on your machine. Imported media is copied into the local app library and exposed only to the local console/player over loopback; path-registered items are read in place. Nothing is uploaded to any server.

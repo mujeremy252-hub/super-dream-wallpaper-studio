@@ -17,6 +17,7 @@ import ctypes
 import json
 import mimetypes
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -66,6 +67,10 @@ MESSAGES = {
         "pick_filter": "视频/GIF (*.mp4;*.webm;*.mov;*.mkv;*.avi;*.gif)|"
                        "*.mp4;*.webm;*.mov;*.mkv;*.avi;*.gif|所有文件 (*.*)|*.*",
         "startup_desc": "超级梦幻壁纸工坊壁纸看护进程",
+        "upload_bad_type": "不支持的文件类型（仅 MP4/WebM/MOV/MKV/AVI/GIF）。",
+        "upload_empty": "文件为空或上传中断。",
+        "upload_too_large": "文件过大（单个上限 8 GB）。",
+        "upload_failed": "导入文件失败。",
     },
     "en": {
         "select_first": "Please select a media item first.",
@@ -79,6 +84,10 @@ MESSAGES = {
         "pick_filter": "Video/GIF (*.mp4;*.webm;*.mov;*.mkv;*.avi;*.gif)|"
                        "*.mp4;*.webm;*.mov;*.mkv;*.avi;*.gif|All files (*.*)|*.*",
         "startup_desc": "Super Dream Wallpaper Studio wallpaper host",
+        "upload_bad_type": "Unsupported file type (MP4/WebM/MOV/MKV/AVI/GIF only).",
+        "upload_empty": "The file is empty or the upload was interrupted.",
+        "upload_too_large": "File is too large (8 GB per file limit).",
+        "upload_failed": "Failed to import the file.",
     },
 }
 
@@ -114,6 +123,39 @@ def here():
 
 def web_dir():
     return os.path.join(here(), "web")
+
+
+# 网页选择/拖入的媒体无法拿到原始绝对路径（浏览器安全限制），
+# 由后端把字节保存到应用素材库后再按普通素材登记。
+MEDIA_EXTS = {".mp4", ".webm", ".mov", ".mkv", ".avi", ".gif"}
+MAX_UPLOAD_BYTES = 8 * 1024 ** 3
+
+
+def library_dir():
+    d = os.path.join(data_dir(), "library")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def safe_import_name(name):
+    name = os.path.basename(str(name or ""))
+    name = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", name).strip().strip(".")
+    if not name:
+        name = "media"
+    if len(name) > 140:
+        stem, ext = os.path.splitext(name)
+        name = stem[:120] + ext
+    return name
+
+
+def unique_dest(folder, filename):
+    stem, ext = os.path.splitext(filename)
+    candidate = filename
+    n = 2
+    while os.path.exists(os.path.join(folder, candidate)):
+        candidate = "%s (%d)%s" % (stem, n, ext)
+        n += 1
+    return os.path.join(folder, candidate)
 
 
 def data_dir():
@@ -550,6 +592,55 @@ class Handler(BaseHTTPRequestHandler):
                         break
                     self.wfile.write(chunk)
 
+    def handle_upload(self, cfg, query):
+        qs = urllib.parse.parse_qs(query)
+        raw_name = qs.get("name", [""])[0]
+        if not raw_name:
+            raw_name = self.headers.get("X-DCS-Filename", "")
+        raw_name = urllib.parse.unquote(raw_name or "")
+        ext = os.path.splitext(raw_name)[1].lower()
+        if ext not in MEDIA_EXTS:
+            return self._json({"ok": False, "error": tr(cfg, "upload_bad_type")}, 400)
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except (TypeError, ValueError):
+            length = 0
+        if length <= 0:
+            return self._json({"ok": False, "error": tr(cfg, "upload_empty")}, 400)
+        if length > MAX_UPLOAD_BYTES:
+            return self._json({"ok": False, "error": tr(cfg, "upload_too_large")}, 413)
+
+        folder = library_dir()
+        final_path = unique_dest(folder, safe_import_name(raw_name))
+        tmp_path = final_path + ".part"
+        remaining = length
+        try:
+            with open(tmp_path, "wb") as f:
+                while remaining > 0:
+                    chunk = self.rfile.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        raise IOError("unexpected end of request body")
+                    f.write(chunk)
+                    remaining -= len(chunk)
+            os.replace(tmp_path, final_path)
+        except Exception as e:
+            try:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except OSError:
+                pass
+            core.log("upload error: %r" % e)
+            return self._json({"ok": False, "error": tr(cfg, "upload_failed")}, 500)
+
+        with _assets_lock:
+            added = add_paths(cfg, [final_path])
+            for item in added:
+                item["imported"] = True
+            save_config(cfg)
+        if not added:
+            return self._json({"ok": False, "error": tr(cfg, "upload_failed")}, 400)
+        return self._json({"ok": True, "added": added})
+
     # ---- POST / DELETE ----
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -558,6 +649,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": "unauthorized"}, 403)
 
         cfg = self.server.cfg
+        if path == "/api/upload":
+            return self.handle_upload(cfg, parsed.query)
+
         body = self._read_json_body()
 
         if path == "/api/pick-files":
@@ -639,16 +733,28 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         if path.startswith("/api/assets/"):
             aid = urllib.parse.unquote(path.rsplit("/", 1)[1])
+            imported_path = None
             with _assets_lock:
                 a = find_asset(cfg, aid)
                 if not a:
                     return self._json({"ok": False, "error": tr(cfg, "asset_not_found")}, 404)
+                if a.get("imported"):
+                    imported_path = a.get("path")
                 if cfg.get("currentId") == aid or (cfg.get("current") or {}).get("id") == aid:
                     release_wallpaper(cfg)
                     cfg["currentId"] = None
                     cfg["current"] = None
                 cfg["assets"] = [x for x in cfg["assets"] if x["id"] != aid]
                 save_config(cfg)
+            # 仅删除应用导入到 library 的副本；外部路径登记的原始文件绝不删除。
+            if imported_path:
+                try:
+                    lib = os.path.normcase(os.path.abspath(library_dir()))
+                    ap = os.path.normcase(os.path.abspath(imported_path))
+                    if os.path.commonpath([lib, ap]) == lib and os.path.isfile(ap):
+                        os.remove(ap)
+                except Exception as e:
+                    core.log("remove imported copy error: %r" % e)
             return self._json({"ok": True})
         self.send_error(404)
 

@@ -224,6 +224,13 @@
   .toast.err{border-color:rgba(255,107,107,.5)} .toast.err .ic{color:var(--danger)}
   @keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
+  #dropMask{position:fixed;inset:0;z-index:300;display:none;place-items:center;
+    background:rgba(15,18,24,.72);backdrop-filter:blur(6px)}
+  body.dragging #dropMask{display:grid}
+  .dm-box{border:2px dashed var(--brand2);border-radius:20px;padding:48px 68px;text-align:center;
+    background:rgba(91,140,255,.14);color:#fff;font-size:17px;font-weight:700;line-height:1.6}
+  .dm-box .big{display:block;font-size:48px;margin-bottom:14px}
+
   @media (max-width:960px){
     body{overflow:auto}
     .app{height:auto;min-height:95vh}
@@ -367,6 +374,9 @@
 
   <div class="toasts" id="toasts"></div>
 
+  <div id="dropMask"><div class="dm-box"><span class="big">📥</span><span data-i18n="drop_hint">松开即可导入视频 / GIF</span></div></div>
+  <input type="file" id="fileInput" multiple accept=".gif,.mp4,.webm,.mov,.mkv,.avi,video/*" style="display:none">
+
 <script>
 (function(){
   "use strict";
@@ -388,12 +398,12 @@
       st_none:"还没有应用壁纸",
       st_hint:"选择一个 MP4 或 GIF，预览后点“应用为壁纸”。",
       media_title:"① 素材",
-      media_desc:"只记录你文件的位置，不会复制、移动或删除原始文件。",
+      media_desc:"点击选择或直接把视频/GIF 拖进窗口；导入内容保存在本机素材库，不会上传网络，也不会移动或删除你的原文件。",
       mode_single:"单个模式", mode_lib:"素材库",
-      pick_empty_t1:"点击选择 MP4 / GIF（可多选）",
-      pick_empty_t2:"支持 mp4 / webm / mov / mkv / gif；只记录路径，不复制原文件",
+      pick_empty_t1:"点击选择，或直接把 MP4 / GIF 拖进来",
+      pick_empty_t2:"支持 mp4 / webm / mov / mkv / avi / gif，可多选或拖入",
       pick_add_t1:"＋ 添加素材",
-      pick_add_t2:"可一次选择多个，再切到素材库查看",
+      pick_add_t2:"可一次选择多个，也可以直接拖进窗口",
       kind_gif:"GIF 动图", kind_video:"视频",
       using_tag:"使用中", running_tag:"运行中",
       change_btn:"更换", remove_title:"仅移除记录，不删原文件",
@@ -442,6 +452,11 @@
       toast_autostart_off:"已关闭开机自启。",
       toast_settings_failed:"设置失败。",
       toast_close_hint:"直接关窗口即可；壁纸会继续运行，重开本程序可解除。",
+      drop_hint:"松开即可导入视频 / GIF",
+      toast_uploading:"正在导入 {n} 个文件…",
+      toast_upload_ok:"已导入 {n} 个素材。",
+      toast_upload_failed:"导入失败，请重试。",
+      toast_type_unsupported:"仅支持视频或 GIF（mp4/webm/mov/mkv/avi/gif）。",
       unauthorized:"访问令牌无效，请从启动窗口重新打开。"
     },
     en: {
@@ -457,12 +472,12 @@
       st_none:"No wallpaper applied yet",
       st_hint:"Choose an MP4 or GIF, preview it, then click Apply as wallpaper.",
       media_title:"① Media",
-      media_desc:"We only store each file's location. Original files are never copied, moved, or deleted.",
+      media_desc:"Click to choose, or drag video/GIF files straight into the window. Imports are stored in the local in-app library, never uploaded, and your original files are never moved or deleted.",
       mode_single:"Single", mode_lib:"Library",
-      pick_empty_t1:"Click to choose MP4 / GIF (multi-select)",
-      pick_empty_t2:"Supports mp4, webm, mov, mkv and gif; only file paths are stored",
+      pick_empty_t1:"Click to choose, or drop MP4 / GIF here",
+      pick_empty_t2:"mp4, webm, mov, mkv, avi and gif · multi-select or drag & drop",
       pick_add_t1:"+ Add media",
-      pick_add_t2:"Select several at once, then browse them in the Library",
+      pick_add_t2:"Select several at once, or just drag files into the window",
       kind_gif:"GIF", kind_video:"Video",
       using_tag:"IN USE", running_tag:"RUNNING",
       change_btn:"Replace", remove_title:"Remove from list only; the original file stays",
@@ -512,6 +527,11 @@
       toast_autostart_off:"Launch at startup is off.",
       toast_settings_failed:"Could not save settings.",
       toast_close_hint:"Just close the window; the wallpaper keeps running. Reopen the app to release it.",
+      drop_hint:"Drop to import videos / GIFs",
+      toast_uploading:"Importing {n} file(s)…",
+      toast_upload_ok:"Imported {n} item(s).",
+      toast_upload_failed:"Import failed. Please try again.",
+      toast_type_unsupported:"Only video or GIF files are supported (mp4/webm/mov/mkv/avi/gif).",
       unauthorized:"Invalid access token. Please reopen from the launch window."
     }
   };
@@ -681,22 +701,50 @@
     assetsSig=""; renderAll();
   });
 
-  function pickFiles(){
-    toast(t("toast_picking"),"warn");
-    api("/api/pick-files",{method:"POST"}).then(function(r){
-      if(r.ok){
-        if(r.added && r.added.length){
-          var last = r.added[r.added.length-1].id;
-          selectedId = last;
-          api("/api/select",{method:"POST",body:{id:last}});
-          toast(t("toast_added",{n:r.added.length}),"ok");
-        }else if(!r.cancelled){
-          toast(t("toast_none"),"err");
-        }
-        poll();
-      }else{
-        toast(r.error||t("toast_pick_failed"),"err");
+  var UPLOAD_EXT = /\.(mp4|webm|mov|mkv|avi|gif)$/i;
+
+  function pickFiles(){ $("fileInput").click(); }
+
+  $("fileInput").addEventListener("change", function(){
+    if(this.files && this.files.length) uploadFiles(this.files);
+    this.value = "";
+  });
+
+  function uploadFiles(fileList){
+    var all = [].slice.call(fileList || []);
+    var files = all.filter(function(f){ return UPLOAD_EXT.test(f.name); });
+    if(all.length - files.length > 0) toast(t("toast_type_unsupported"),"err");
+    if(!files.length) return;
+
+    toast(t("toast_uploading",{n:files.length}),"warn");
+    var okCount=0, failCount=0, lastId=null;
+    files.reduce(function(chain, f){
+      return chain.then(function(){
+        var url="/api/upload?token="+encodeURIComponent(token)+"&name="+encodeURIComponent(f.name);
+        return fetch(url,{
+          method:"POST",
+          headers:{"X-DCS-Token":token,"Content-Type":"application/octet-stream"},
+          body:f
+        }).then(function(resp){ return resp.json().catch(function(){return {ok:false};}); })
+          .then(function(r){
+            if(r.ok && r.added && r.added.length){
+              okCount++;
+              lastId=r.added[r.added.length-1].id;
+            }else{
+              failCount++;
+              if(r.error) toast(r.error,"err");
+            }
+          }).catch(function(){ failCount++; });
+      });
+    }, Promise.resolve()).then(function(){
+      if(okCount){
+        selectedId=lastId;
+        api("/api/select",{method:"POST",body:{id:lastId}});
+        toast(t("toast_upload_ok",{n:okCount}),"ok");
+      }else if(failCount){
+        toast(t("toast_upload_failed"),"err");
       }
+      poll();
     });
   }
 
@@ -894,6 +942,37 @@
 
   $("btnClose").addEventListener("click", function(){
     toast(t("toast_close_hint"),"warn");
+  });
+
+  /* ---------- 拖拽导入（必须阻止默认，否则浏览器会直接打开文件） ---------- */
+  var dragDepth = 0;
+  function dragHasFiles(e){
+    return !!(e.dataTransfer && e.dataTransfer.types &&
+      Array.prototype.indexOf.call(e.dataTransfer.types, "Files") >= 0);
+  }
+  window.addEventListener("dragenter", function(e){
+    if(!dragHasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    document.body.classList.add("dragging");
+  });
+  window.addEventListener("dragover", function(e){
+    if(!dragHasFiles(e)) return;
+    e.preventDefault();
+    if(e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  });
+  window.addEventListener("dragleave", function(e){
+    if(!dragHasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if(dragDepth === 0) document.body.classList.remove("dragging");
+  });
+  window.addEventListener("drop", function(e){
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove("dragging");
+    if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+      uploadFiles(e.dataTransfer.files);
+    }
   });
 
   function tick(){
