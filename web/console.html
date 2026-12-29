@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>超级梦幻壁纸工坊</title>
+<style>
+  :root{
+    --bg0:#0f1218; --panel:#1b1f29; --panel2:#232836; --panel3:#2b3140;
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --txt:#eef2f8; --sub:#a6b0c2; --faint:#768094;
+    --brand:#5b8cff; --brand2:#7aa2ff; --orange:#ff9a3d; --ok:#34d399; --danger:#ff6b6b;
+    --radius:14px; --shadow:0 24px 70px rgba(0,0,0,.55);
+    --using-label:"运行中";
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;
+    color:var(--txt);
+    background:
+      radial-gradient(900px 600px at 12% -8%, rgba(255,170,205,.30), transparent 60%),
+      radial-gradient(900px 700px at 105% 10%, rgba(120,160,255,.32), transparent 55%),
+      linear-gradient(135deg,#2a2f45 0%,#232a3d 45%,#1c2233 100%);
+    display:grid;place-items:center;padding:22px;overflow:hidden;
+  }
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);background-clip:content-box}
+
+  .app{width:min(1180px,100%);height:min(800px,95vh);
+    background:rgba(24,27,37,.94);backdrop-filter:blur(34px) saturate(1.3);
+    border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;overflow:hidden}
+
+  .titlebar{height:46px;flex:none;display:flex;align-items:center;gap:11px;padding:0 6px 0 16px;
+    border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+  .logo{width:22px;height:22px;border-radius:6px;position:relative;
+    background:conic-gradient(from 210deg,var(--brand),var(--orange),var(--brand));
+    box-shadow:0 3px 10px rgba(91,140,255,.5)}
+  .logo::after{content:"";position:absolute;inset:5px;border-radius:3px;border:1.5px solid rgba(255,255,255,.75)}
+  .titlebar .name{font-size:13.5px;font-weight:600;white-space:nowrap}
+  .proto-tag{font-size:10.5px;color:#bfe9d8;background:rgba(52,211,153,.12);
+    border:1px solid rgba(52,211,153,.3);padding:2px 8px;border-radius:99px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .win-ctrls{margin-left:auto;display:flex;gap:2px;align-items:center}
+  .win-ctrls button{width:44px;height:34px;border-radius:8px;color:var(--sub);font-size:14px}
+  .win-ctrls button:hover{background:rgba(255,255,255,.08);color:var(--txt)}
+  .win-ctrls button.lang-btn{width:auto;padding:0 12px;font-size:11.5px;font-weight:700;
+    border:1px solid var(--line);margin-right:4px}
+
+  .body{flex:1;min-height:0;display:grid;grid-template-columns:1.28fr 1fr}
+
+  .preview-col{padding:18px;display:flex;flex-direction:column;gap:12px;min-height:0;border-right:1px solid var(--line)}
+  .col-head{display:flex;align-items:center;gap:10px}
+  .col-head h2{font-size:13px;font-weight:600}
+  .col-head .hint{font-size:11px;color:var(--faint)}
+  .live-pill{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sub);
+    background:var(--panel2);border:1px solid var(--line);padding:4px 10px;border-radius:99px;white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+  .dot.run{background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.6s infinite}
+  .dot.busy{background:var(--orange);animation:pulse 1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+
+  .stage-wrap{flex:1;min-height:0;display:flex;flex-direction:column}
+  .stage{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;border:1px solid var(--line2);
+    background:#0c0f15;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+  .default-wp{position:absolute;inset:0;overflow:hidden;
+    background:
+      radial-gradient(60% 70% at 22% 30%, rgba(255,190,220,.55), transparent 60%),
+      radial-gradient(60% 70% at 80% 28%, rgba(150,180,255,.55), transparent 62%),
+      linear-gradient(150deg,#c9d6ff 0%,#e7c6e6 48%,#f6d9c8 100%);
+    transition:opacity .5s}
+  .blob{position:absolute;border-radius:50%;filter:blur(34px);opacity:.7;animation:drift 16s ease-in-out infinite alternate}
+  .blob.b1{width:46%;height:46%;left:8%;top:12%;background:#ffc2dd}
+  .blob.b2{width:50%;height:50%;right:4%;top:6%;background:#a9c4ff;animation-delay:-5s}
+  .blob.b3{width:42%;height:42%;left:30%;bottom:-10%;background:#ffd9b8;animation-delay:-9s}
+  @keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(4%,4%,0) scale(1.12)}}
+  .cube3d{position:absolute;left:50%;top:48%;width:84px;height:84px;transform-style:preserve-3d;
+    transform:translate(-50%,-50%) rotateX(-22deg) rotateY(32deg);animation:spin 15s linear infinite}
+  @keyframes spin{to{transform:translate(-50%,-50%) rotateX(-22deg) rotateY(392deg)}}
+  .face{position:absolute;inset:0;border:2px solid rgba(255,255,255,.35);
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.16) 0 26px, transparent 26px 28px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 26px, transparent 26px 28px),
+      linear-gradient(135deg,rgba(91,140,255,.92),rgba(255,154,61,.92));
+    box-shadow:inset 0 0 24px rgba(255,255,255,.25)}
+  .f1{transform:translateZ(42px)}.f2{transform:rotateY(180deg) translateZ(42px)}
+  .f3{transform:rotateY(90deg) translateZ(42px)}.f4{transform:rotateY(-90deg) translateZ(42px)}
+  .f5{transform:rotateX(90deg) translateZ(42px)}.f6{transform:rotateX(-90deg) translateZ(42px)}
+
+  .wp-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+  .stage.previewing .wp-media{display:block}
+  .stage.previewing .default-wp{opacity:0}
+
+  .icons{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:15px;z-index:3}
+  .dicon{width:74px;text-align:center;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);user-select:none}
+  .dicon .ico{font-size:30px;line-height:1;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}
+  .dicon .lbl{font-size:11px;margin-top:5px}
+
+  .tb{position:absolute;left:0;right:0;bottom:0;height:40px;z-index:4;display:flex;align-items:center;gap:10px;
+    padding:0 12px;background:rgba(18,20,28,.62);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.12)}
+  .tb .start{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--brand),#8ab0ff);font-size:13px}
+  .tb .search{font-size:11px;color:rgba(255,255,255,.75);background:rgba(255,255,255,.12);
+    padding:5px 12px;border-radius:99px;min-width:150px}
+  .tb .spacer{flex:1}
+  .tray{display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(255,255,255,.85)}
+  .tray-app{width:22px;height:22px;border-radius:6px;display:none;place-items:center;font-size:11px;
+    background:conic-gradient(from 200deg,var(--brand),var(--orange))}
+  .tray-app.show{display:grid}
+  .clock{text-align:right;line-height:1.25;font-size:11px}
+
+  .stage-banner{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:5;
+    font-size:11.5px;color:#fff;background:rgba(12,14,20,.66);border:1px solid var(--line2);
+    padding:6px 14px;border-radius:99px;backdrop-filter:blur(10px);white-space:nowrap;transition:.3s}
+  .stage-banner.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(6px)}
+
+  .preview-foot{font-size:11px;color:var(--faint);line-height:1.5;padding:0 2px}
+
+  .controls{overflow:hidden;padding:16px 18px 13px;display:flex;flex-direction:column;gap:0;min-height:0}
+  .ctrl-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:13px;padding:2px 6px 14px 0}
+  .dock{flex:none;padding:12px 2px 0;border-top:1px solid var(--line)}
+  .dock .release-hint{margin-top:8px}
+  .status-card{display:flex;align-items:center;gap:12px;padding:14px 15px;border-radius:var(--radius);
+    background:linear-gradient(135deg,rgba(91,140,255,.16),rgba(255,154,61,.10));
+    border:1px solid var(--line2)}
+  .status-card .big-dot{width:11px;height:11px;border-radius:50%;background:var(--faint);flex:none}
+  .status-card.run .big-dot{background:var(--ok);box-shadow:0 0 12px rgba(52,211,153,.8)}
+  .status-card.busy .big-dot{background:var(--orange);box-shadow:0 0 12px rgba(255,154,61,.8)}
+  .status-card .st-title{font-size:13.5px;font-weight:600}
+  .status-card .st-sub{font-size:11.5px;color:var(--sub);margin-top:2px;
+    max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .card > h3{font-size:13px;font-weight:600;margin-bottom:3px}
+  .card > .desc{font-size:11px;color:var(--faint);margin-bottom:12px;line-height:1.5}
+
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;margin-bottom:12px}
+  .seg button{flex:1;font-size:12px;padding:6px 0;border-radius:7px;color:var(--sub);transition:.18s}
+  .seg button.on{background:var(--panel3);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.35);font-weight:600}
+
+  .pick{border:1.5px dashed var(--line2);border-radius:11px;padding:20px 14px;text-align:center;cursor:pointer;
+    transition:.2s;background:rgba(255,255,255,.015);width:100%}
+  .pick:hover{border-color:var(--brand);background:rgba(91,140,255,.09)}
+  .pick .up{font-size:26px;margin-bottom:7px}
+  .pick .t1{font-size:12.5px;font-weight:600}
+  .pick .t2{font-size:11px;color:var(--faint);margin-top:4px}
+
+  .single-item{display:flex;gap:11px;align-items:center;background:var(--panel2);
+    border:1px solid var(--line);border-radius:11px;padding:9px;margin-bottom:9px}
+  .thumb{width:74px;height:46px;border-radius:7px;object-fit:cover;background:#000;flex:none;
+    display:grid;place-items:center;color:var(--faint);font-size:18px;overflow:hidden}
+  .thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
+  .meta{min-width:0;flex:1}
+  .meta .n{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta .s{font-size:10.5px;color:var(--faint);margin-top:3px}
+  .using-tag{display:inline-block;font-size:9.5px;color:#0c1322;background:var(--ok);
+    border-radius:5px;padding:1px 6px;margin-top:4px;font-weight:700}
+  .icon-btn{width:28px;height:28px;border-radius:7px;color:var(--sub);font-size:14px;flex:none}
+  .icon-btn:hover{background:rgba(255,255,255,.09);color:var(--txt)}
+  .icon-btn.danger:hover{background:rgba(255,107,107,.16);color:var(--danger)}
+  .text-btn{font-size:11.5px;color:var(--brand2);padding:5px 8px;border-radius:7px}
+  .text-btn:hover{background:rgba(91,140,255,.14)}
+
+  .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
+  .tile{position:relative;border-radius:9px;overflow:hidden;border:2px solid transparent;cursor:pointer;
+    background:#000;aspect-ratio:16/10}
+  .tile.sel{border-color:var(--brand);box-shadow:0 0 0 2px rgba(91,140,255,.3)}
+  .tile.using::after{content:var(--using-label);position:absolute;left:4px;top:4px;font-size:9px;font-weight:700;
+    color:#0c1322;background:var(--ok);border-radius:5px;padding:1px 5px}
+  .tile img,.tile video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .tile .cap{position:absolute;left:0;right:0;bottom:0;font-size:9.5px;color:#fff;padding:10px 5px 4px;
+    background:linear-gradient(transparent,rgba(0,0,0,.8));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .x{position:absolute;top:3px;right:3px;width:19px;height:19px;border-radius:50%;font-size:11px;
+    background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;opacity:0;transition:.15s;z-index:2}
+  .tile:hover .x{opacity:1}
+  .tile .x:hover{background:var(--danger)}
+  .tile.add{border:1.5px dashed var(--line2);background:rgba(255,255,255,.02);display:grid;place-items:center;
+    color:var(--faint);font-size:22px}
+  .tile.add:hover{border-color:var(--brand);color:var(--brand2)}
+
+  .safe-note{display:flex;gap:8px;align-items:flex-start;font-size:11px;color:var(--sub);line-height:1.5;
+    background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.22);border-radius:9px;padding:9px 11px}
+  .safe-note b{color:var(--ok);font-weight:600}
+
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
+  .row + .row{border-top:1px solid var(--line)}
+  .row .lab{font-size:12.5px}
+  .row .sub{font-size:10.5px;color:var(--faint);margin-top:2px;line-height:1.5}
+  .switch{width:40px;height:23px;border-radius:99px;background:var(--panel3);border:1px solid var(--line2);
+    position:relative;flex:none;transition:.2s;cursor:pointer}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;
+    background:#c6cedd;transition:.2s}
+  .switch.on{background:var(--brand);border-color:transparent}
+  .switch.on::after{left:19px;background:#fff}
+
+  .fit-seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
+  .fit-seg button{font-size:11px;padding:5px 11px;border-radius:6px;color:var(--sub)}
+  .fit-seg button.on{background:var(--brand);color:#fff;font-weight:600}
+
+  .actions{display:flex;gap:10px}
+  .btn-primary{flex:1.3;height:45px;border-radius:12px;font-size:14px;font-weight:700;letter-spacing:.5px;
+    background:linear-gradient(135deg,var(--brand),#7aa2ff);color:#fff;
+    box-shadow:0 10px 24px rgba(91,140,255,.35);transition:.18s}
+  .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 30px rgba(91,140,255,.45)}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+  .btn-release{flex:1;height:45px;border-radius:12px;font-size:13px;font-weight:600;
+    background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#ffb0b0;transition:.18s}
+  .btn-release:hover:not(:disabled){background:rgba(255,107,107,.22);color:#fff}
+  .btn-release:disabled{opacity:.35;cursor:not-allowed}
+  .release-hint{font-size:10.5px;color:var(--faint);text-align:center;line-height:1.6}
+
+  .proto-foot{font-size:10.5px;color:var(--faint);line-height:1.6;text-align:center;padding:2px 6px 4px}
+
+  .toasts{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;gap:9px;z-index:99}
+  .toast{background:rgba(28,32,43,.97);border:1px solid var(--line2);color:var(--txt);
+    font-size:12.5px;padding:11px 17px;border-radius:11px;box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:9px;animation:tin .25s ease;max-width:440px}
+  .toast .ic{font-size:15px}
+  .toast.ok{border-color:rgba(52,211,153,.4)} .toast.ok .ic{color:var(--ok)}
+  .toast.warn{border-color:rgba(255,154,61,.45)} .toast.warn .ic{color:var(--orange)}
+  .toast.err{border-color:rgba(255,107,107,.5)} .toast.err .ic{color:var(--danger)}
+  @keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  @media (max-width:960px){
+    body{overflow:auto}
+    .app{height:auto;min-height:95vh}
+    .body{grid-template-columns:1fr}
+    .preview-col{border-right:none;border-bottom:1px solid var(--line);min-height:420px}
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="titlebar">
+      <div class="logo"></div>
+      <div class="name" data-i18n="app_name">超级梦幻壁纸工坊</div>
+      <span class="proto-tag" data-i18n="proto_tag">本地运行 · 不删素材 · 不碰系统壁纸设置</span>
+      <div class="win-ctrls">
+        <button id="btnLang" class="lang-btn" type="button" title="Switch language">EN</button>
+        <button id="btnClose" data-i18n-title="close" title="关闭">✕</button>
+      </div>
+    </div>
+
+    <div class="body">
+      <section class="preview-col">
+        <div class="col-head">
+          <h2 data-i18n="preview_title">桌面层预览</h2>
+          <span class="hint" data-i18n="preview_hint">图标始终在动态壁纸之上</span>
+          <span class="live-pill"><span class="dot" id="headDot"></span><span id="headState" data-i18n="state_idle">未应用</span></span>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="stage" id="stage">
+            <div class="default-wp">
+              <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+              <div class="cube3d">
+                <div class="face f1"></div><div class="face f2"></div><div class="face f3"></div>
+                <div class="face f4"></div><div class="face f5"></div><div class="face f6"></div>
+              </div>
+            </div>
+            <video class="wp-media" id="wpVideo" playsinline muted></video>
+            <img class="wp-media" id="wpGif" alt="" />
+
+            <div class="icons">
+              <div class="dicon"><div class="ico">🖥️</div><div class="lbl" data-i18n="icon_pc">此电脑</div></div>
+              <div class="dicon"><div class="ico">🗑️</div><div class="lbl" data-i18n="icon_bin">回收站</div></div>
+              <div class="dicon"><div class="ico">📁</div><div class="lbl" data-i18n="icon_assets">素材</div></div>
+            </div>
+
+            <div class="stage-banner" id="banner" data-i18n="banner_default">当前为系统原壁纸（模拟）</div>
+
+            <div class="tb">
+              <div class="start">⊞</div>
+              <div class="search">🔍 <span data-i18n="search">搜索</span></div>
+              <div class="spacer"></div>
+              <div class="tray">
+                <div class="tray-app" id="trayApp">🧊</div>
+                <span>Wi‑Fi</span><span>🔊</span>
+                <div class="clock"><div id="clockTime">--:--</div><div id="clockDate">----/--/--</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="preview-foot" data-i18n="preview_foot">真实播放窗口会嵌入 Win10/11 桌面图标层后方；点“解除”只隐藏播放层并重绘桌面，你原来的壁纸会立刻露出，程序不写系统壁纸注册表。</div>
+        </div>
+      </section>
+
+      <section class="controls">
+       <div class="ctrl-scroll">
+        <div class="status-card" id="statusCard">
+          <span class="big-dot"></span>
+          <div style="min-width:0">
+            <div class="st-title" id="stTitle" data-i18n="st_none">还没有应用壁纸</div>
+            <div class="st-sub" id="stSub" data-i18n="st_hint">选择一个 MP4 或 GIF，预览后点“应用为壁纸”。</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="media_title">① 素材</h3>
+          <div class="desc" data-i18n="media_desc">只记录你文件的位置，不会复制、移动或删除原始文件。</div>
+
+          <div class="seg" id="modeSeg">
+            <button data-mode="single" class="on" data-i18n="mode_single">单个模式</button>
+            <button data-mode="library" data-i18n="mode_lib">素材库</button>
+          </div>
+
+          <div id="assetArea"></div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="playback_title">② 播放设置</h3>
+          <div class="desc" data-i18n="playback_desc">运行中修改会实时生效。</div>
+
+          <div class="row">
+            <div><div class="lab" data-i18n="audio_lab">播放声音</div><div class="sub" data-i18n="audio_sub">壁纸默认静音，需要时打开</div></div>
+            <div class="switch" id="swAudio" role="switch"></div>
+          </div>
+          <div class="row">
+            <div><div class="lab" data-i18n="loop_lab">循环播放</div><div class="sub" data-i18n="loop_sub">结束后自动重播</div></div>
+            <div class="switch on" id="swLoop" role="switch"></div>
+          </div>
+          <div class="row">
+            <div><div class="lab" data-i18n="fade_lab">换片淡入</div><div class="sub" data-i18n="fade_sub">切换素材时柔和淡入（首尾无缝交叉淡化在后续版本）</div></div>
+            <div class="switch" id="swFade" role="switch"></div>
+          </div>
+          <div class="row">
+            <div class="lab" data-i18n="fit_lab">画面适配</div>
+            <div class="fit-seg" id="fitSeg">
+              <button data-fit="cover" class="on" data-i18n="fit_cover">裁切填充</button>
+              <button data-fit="contain" data-i18n="fit_contain">完整适应</button>
+              <button data-fit="fill" data-i18n="fit_fill">拉伸</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="startup_title">③ 开机与后台</h3>
+          <div class="row">
+            <div><div class="lab" data-i18n="auto_lab">开机自启并恢复壁纸</div><div class="sub" data-i18n="auto_sub">登录后由后台看护进程自动应用当前素材</div></div>
+            <div class="switch" id="swAuto" role="switch"></div>
+          </div>
+          <div class="row" style="display:block">
+            <div class="sub" style="margin-top:2px" data-i18n="bg_note">关闭控制台窗口不会停止壁纸；重新打开“超级梦幻壁纸工坊”即可解除或换片。壁纸看护进程可在任务管理器中看到。</div>
+          </div>
+        </div>
+
+        <div class="safe-note">
+          <span>🛡️</span>
+          <div><b data-i18n="safe_label">完全可控：</b><span data-i18n="safe_body">不做对抗卸载、不自我复制、不注入其他进程；开机项与进程均可见，后续打包版会附带独立一键清除器。</span></div>
+        </div>
+
+        <div class="proto-foot" data-i18n="privacy_foot">素材仅在本机经 127.0.0.1 本地服务读取，不上传任何网络位置。</div>
+       </div><!-- /ctrl-scroll -->
+
+       <div class="dock">
+         <div class="actions">
+           <button class="btn-primary" id="btnApply" disabled data-i18n="apply">应用为壁纸</button>
+           <button class="btn-release" id="btnRelease" disabled data-i18n="release">解除并恢复</button>
+         </div>
+         <div class="release-hint"><span data-i18n="release_pre">解除只停止播放并还原桌面，</span><b style="color:var(--sub)" data-i18n="release_bold">不删除素材、不卸载程序</b><span data-i18n="release_post">，可直接换一个再应用。</span></div>
+       </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+<script>
+(function(){
+  "use strict";
+  var token = new URLSearchParams(location.search).get("token") || "";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- 国际化 ---------- */
+  var I18N = {
+    zh: {
+      app_name:"超级梦幻壁纸工坊",
+      proto_tag:"本地运行 · 不删素材 · 不碰系统壁纸设置",
+      close:"关闭",
+      preview_title:"桌面层预览",
+      preview_hint:"图标始终在动态壁纸之上",
+      icon_pc:"此电脑", icon_bin:"回收站", icon_assets:"素材",
+      search:"搜索",
+      banner_default:"当前为系统原壁纸（模拟）",
+      preview_foot:"真实播放窗口会嵌入 Win10/11 桌面图标层后方；点“解除”只隐藏播放层并重绘桌面，你原来的壁纸会立刻露出，程序不写系统壁纸注册表。",
+      st_none:"还没有应用壁纸",
+      st_hint:"选择一个 MP4 或 GIF，预览后点“应用为壁纸”。",
+      media_title:"① 素材",
+      media_desc:"只记录你文件的位置，不会复制、移动或删除原始文件。",
+      mode_single:"单个模式", mode_lib:"素材库",
+      pick_empty_t1:"点击选择 MP4 / GIF（可多选）",
+      pick_empty_t2:"支持 mp4 / webm / mov / mkv / gif；只记录路径，不复制原文件",
+      pick_add_t1:"＋ 添加素材",
+      pick_add_t2:"可一次选择多个，再切到素材库查看",
+      kind_gif:"GIF 动图", kind_video:"视频",
+      using_tag:"使用中", running_tag:"运行中",
+      change_btn:"更换", remove_title:"仅移除记录，不删原文件",
+      playback_title:"② 播放设置",
+      playback_desc:"运行中修改会实时生效。",
+      audio_lab:"播放声音", audio_sub:"壁纸默认静音，需要时打开",
+      loop_lab:"循环播放", loop_sub:"结束后自动重播",
+      fade_lab:"换片淡入", fade_sub:"切换素材时柔和淡入（首尾无缝交叉淡化在后续版本）",
+      fit_lab:"画面适配",
+      fit_cover:"裁切填充", fit_contain:"完整适应", fit_fill:"拉伸",
+      startup_title:"③ 开机与后台",
+      auto_lab:"开机自启并恢复壁纸", auto_sub:"登录后由后台看护进程自动应用当前素材",
+      bg_note:"关闭控制台窗口不会停止壁纸；重新打开“超级梦幻壁纸工坊”即可解除或换片。壁纸看护进程可在任务管理器中看到。",
+      safe_label:"完全可控：",
+      safe_body:"不做对抗卸载、不自我复制、不注入其他进程；开机项与进程均可见，后续打包版会附带独立一键清除器。",
+      privacy_foot:"素材仅在本机经 127.0.0.1 本地服务读取，不上传任何网络位置。",
+      apply:"应用为壁纸", applying_btn:"应用中…",
+      apply_new:"应用新选中的素材", reapply:"重新应用",
+      release:"解除并恢复",
+      release_pre:"解除只停止播放并还原桌面，",
+      release_bold:"不删除素材、不卸载程序",
+      release_post:"，可直接换一个再应用。",
+      state_applying:"应用中",
+      applying_title:"正在挂到桌面层…",
+      applying_sub:"启动播放器并嵌入图标层后方，首次约需几秒。",
+      banner_busy:"正在嵌入桌面层…",
+      state_running:"运行中", running_title:"壁纸运行中",
+      audio_on:"声音开", audio_off:"静音", loop_on:"循环",
+      state_idle:"未应用",
+      ready_title:"素材已就绪，尚未应用",
+      selected_prefix:"当前选中：",
+      select_hint:"选择一个 MP4 或 GIF，预览后点应用。",
+      banner_ready:"待应用预览：{name}",
+      toast_picking:"请在弹出的系统窗口里选择视频或 GIF…",
+      toast_added:"已添加 {n} 个素材（原文件未移动）。",
+      toast_none:"没有可识别的视频/GIF 文件。",
+      toast_pick_failed:"选择文件失败。",
+      toast_removed:"已移出列表，原始文件仍在原处。",
+      toast_delete_failed:"删除失败。",
+      toast_select_first:"请先选择素材。",
+      toast_applied:"已应用。",
+      toast_apply_failed:"应用失败。",
+      toast_released:"已解除。",
+      toast_service_down:"本地服务无响应。",
+      toast_autostart_on:"已开启开机自启。",
+      toast_autostart_off:"已关闭开机自启。",
+      toast_settings_failed:"设置失败。",
+      toast_close_hint:"直接关窗口即可；壁纸会继续运行，重开本程序可解除。",
+      unauthorized:"访问令牌无效，请从启动窗口重新打开。"
+    },
+    en: {
+      app_name:"Super Dream Wallpaper Studio",
+      proto_tag:"Runs locally · Never deletes files · No system wallpaper writes",
+      close:"Close",
+      preview_title:"Desktop-layer preview",
+      preview_hint:"Desktop icons always stay above the wallpaper",
+      icon_pc:"This PC", icon_bin:"Recycle Bin", icon_assets:"Media",
+      search:"Search",
+      banner_default:"Current system wallpaper (simulated)",
+      preview_foot:"The real player is embedded behind the desktop icons on Windows 10/11. Release only hides the playback layer and repaints the desktop so your original wallpaper reappears. The app never writes to the system wallpaper registry.",
+      st_none:"No wallpaper applied yet",
+      st_hint:"Choose an MP4 or GIF, preview it, then click Apply as wallpaper.",
+      media_title:"① Media",
+      media_desc:"We only store each file's location. Original files are never copied, moved, or deleted.",
+      mode_single:"Single", mode_lib:"Library",
+      pick_empty_t1:"Click to choose MP4 / GIF (multi-select)",
+      pick_empty_t2:"Supports mp4, webm, mov, mkv and gif; only file paths are stored",
+      pick_add_t1:"+ Add media",
+      pick_add_t2:"Select several at once, then browse them in the Library",
+      kind_gif:"GIF", kind_video:"Video",
+      using_tag:"IN USE", running_tag:"RUNNING",
+      change_btn:"Replace", remove_title:"Remove from list only; the original file stays",
+      playback_title:"② Playback",
+      playback_desc:"Changes apply in real time while running.",
+      audio_lab:"Play sound", audio_sub:"Muted by default; turn on if you want audio",
+      loop_lab:"Loop playback", loop_sub:"Replay automatically when it ends",
+      fade_lab:"Fade on switch", fade_sub:"Gentle fade when changing media (seamless crossfade comes in a later version)",
+      fit_lab:"Fit",
+      fit_cover:"Crop fill", fit_contain:"Fit inside", fit_fill:"Stretch",
+      startup_title:"③ Startup & background",
+      auto_lab:"Start with Windows and restore wallpaper",
+      auto_sub:"The background host reapplies the current item after sign-in",
+      bg_note:"Closing the console does not stop the wallpaper. Reopen Super Dream Wallpaper Studio to release it or switch media. The wallpaper host process is visible in Task Manager.",
+      safe_label:"Fully controllable: ",
+      safe_body:"No forced persistence, no self-replication, no process injection. Startup entries and processes are visible; the packaged version will include a standalone one-click remover.",
+      privacy_foot:"Media is read only on this machine through the local 127.0.0.1 service and is never uploaded.",
+      apply:"Apply as wallpaper", applying_btn:"Applying…",
+      apply_new:"Apply newly selected item", reapply:"Reapply",
+      release:"Release & restore",
+      release_pre:"Release only stops playback and restores the desktop. ",
+      release_bold:"No files are deleted and the app is not uninstalled",
+      release_post:". You can apply another item right away.",
+      state_applying:"Applying",
+      applying_title:"Attaching to the desktop layer…",
+      applying_sub:"Starting the player and embedding it behind the icons; the first time takes a few seconds.",
+      banner_busy:"Embedding into the desktop layer…",
+      state_running:"Running", running_title:"Wallpaper is running",
+      audio_on:"Sound on", audio_off:"Muted", loop_on:"Loop",
+      state_idle:"Not applied",
+      ready_title:"Media ready, not applied yet",
+      selected_prefix:"Selected: ",
+      select_hint:"Choose an MP4 or GIF, preview it, then click Apply.",
+      banner_ready:"Ready to apply: {name}",
+      toast_picking:"Choose a video or GIF in the system dialog…",
+      toast_added:"Added {n} item(s); original files were not moved.",
+      toast_none:"No recognizable video/GIF files were selected.",
+      toast_pick_failed:"Could not choose files.",
+      toast_removed:"Removed from the list; the original file is still in place.",
+      toast_delete_failed:"Could not remove the item.",
+      toast_select_first:"Please select a media item first.",
+      toast_applied:"Applied.",
+      toast_apply_failed:"Apply failed.",
+      toast_released:"Released.",
+      toast_service_down:"Local service is not responding.",
+      toast_autostart_on:"Launch at startup is on.",
+      toast_autostart_off:"Launch at startup is off.",
+      toast_settings_failed:"Could not save settings.",
+      toast_close_hint:"Just close the window; the wallpaper keeps running. Reopen the app to release it.",
+      unauthorized:"Invalid access token. Please reopen from the launch window."
+    }
+  };
+
+  function initialLang(){
+    var q = new URLSearchParams(location.search).get("lang");
+    if(q==="en" || q==="zh") return q;
+    var saved = localStorage.getItem("dcs_lang");
+    if(saved==="en" || saved==="zh") return saved;
+    var nav = (navigator.language || "zh").toLowerCase();
+    return nav.indexOf("zh")===0 ? "zh" : "en";
+  }
+  var lang = initialLang();
+
+  function t(key, params){
+    var s = (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+    if(params){
+      Object.keys(params).forEach(function(k){
+        s = s.replace(new RegExp("\\{"+k+"\\}","g"), params[k]);
+      });
+    }
+    return s;
+  }
+
+  function applyStaticI18n(){
+    document.documentElement.lang = lang==="en" ? "en" : "zh-CN";
+    document.title = t("app_name");
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for(var i=0;i<nodes.length;i++){
+      nodes[i].textContent = t(nodes[i].getAttribute("data-i18n"));
+    }
+    var tn = document.querySelectorAll("[data-i18n-title]");
+    for(var j=0;j<tn.length;j++){
+      tn[j].title = t(tn[j].getAttribute("data-i18n-title"));
+    }
+    var lb=$("btnLang");
+    if(lb){ lb.textContent = lang==="en" ? "CN" : "EN"; lb.title = lang==="en" ? "Switch to Chinese" : "切换为英文"; }
+    document.documentElement.style.setProperty("--using-label", '"'+t("running_tag")+'"');
+  }
+
+  var S = null;
+  var mode = localStorage.getItem("dcs_mode") === "library" ? "library" : "single";
+  var selectedId = null;
+  var previewId = null;
+  var previewKind = null;
+  var assetsSig = "";
+  var applying = false;
+
+  /* ---------- 工具 ---------- */
+  function fmtSize(n){
+    n = Number(n)||0;
+    if(n<1024) return n+" B";
+    if(n<1048576) return (n/1024).toFixed(1)+" KB";
+    return (n/1048576).toFixed(1)+" MB";
+  }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function mediaUrl(id){ return "/media/"+encodeURIComponent(id)+"?token="+encodeURIComponent(token); }
+  function toast(msg, type){
+    var box=$("toasts"), el=document.createElement("div");
+    el.className="toast "+(type||"");
+    var ic = type==="ok"?"✅":type==="err"?"⚠️":type==="warn"?"ℹ️":"🧊";
+    el.innerHTML='<span class="ic">'+ic+'</span><span></span>';
+    el.lastChild.textContent=msg;
+    box.appendChild(el);
+    setTimeout(function(){ el.style.transition=".3s"; el.style.opacity="0";
+      el.style.transform="translateY(8px)"; setTimeout(function(){el.remove();},300); },3400);
+  }
+
+  function api(path, opts){
+    opts = opts || {};
+    var headers = {"X-DCS-Token": token};
+    if(opts.body){ headers["Content-Type"]="application/json"; }
+    return fetch(path, {
+      method: opts.method||"GET",
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache:"no-store"
+    }).then(function(r){ return r.json().catch(function(){return {ok:false,error:"HTTP "+r.status};}); });
+  }
+
+  /* ---------- 素材区 ---------- */
+  function thumb(it){
+    if(it.kind==="gif")
+      return '<div class="thumb"><img src="'+mediaUrl(it.id)+'" alt=""></div>';
+    return '<div class="thumb"><video muted preload="metadata" src="'+mediaUrl(it.id)+'#t=0.2"></video></div>';
+  }
+
+  function pickButton(label, sub){
+    return '<button class="pick" data-act="pick" type="button">'+
+      '<div class="up">🎬</div><div class="t1">'+label+'</div><div class="t2">'+sub+'</div></button>';
+  }
+
+  function renderAssets(){
+    var area=$("assetArea");
+    var assets = S.assets||[];
+    if(!assets.length){
+      area.innerHTML = pickButton(t("pick_empty_t1"), t("pick_empty_t2"));
+      return;
+    }
+
+    if(mode==="single"){
+      var it = currentSelected();
+      var html = "";
+      if(it){
+        html += '<div class="single-item" data-id="'+it.id+'">'+
+          thumb(it)+
+          '<div class="meta"><div class="n" title="'+esc(it.path)+'">'+esc(it.name)+'</div>'+
+          '<div class="s">'+(it.kind==="gif"?t("kind_gif"):t("kind_video"))+' · '+fmtSize(it.size)+'</div>'+
+          (S.enabled && S.currentId===it.id ? '<span class="using-tag">'+t("using_tag")+'</span>' : '')+
+          '</div>'+
+          '<button class="text-btn" data-act="pick">'+t("change_btn")+'</button>'+
+          '<button class="icon-btn danger" data-del="'+it.id+'" title="'+t("remove_title")+'">✕</button>'+
+        '</div>';
+      }
+      html += pickButton(t("pick_add_t1"), t("pick_add_t2"));
+      area.innerHTML = html;
+    }else{
+      var h = '<div class="lib-grid">';
+      assets.forEach(function(a){
+        var cls = "tile";
+        if(a.id===selectedId) cls += " sel";
+        if(S.enabled && S.currentId===a.id) cls += " using";
+        h += '<div class="'+cls+'" data-id="'+a.id+'" title="'+esc(a.path)+'">'+
+          thumb(a).replace('class="thumb"','style="position:absolute;inset:0;width:100%;height:100%;border-radius:0"')+
+          '<div class="cap">'+esc(a.name)+'</div>'+
+          '<button class="x" data-del="'+a.id+'">✕</button></div>';
+      });
+      h += '<button class="tile add" data-act="pick" type="button">＋</button>';
+      h += '</div>';
+      area.innerHTML = h;
+    }
+  }
+
+  function currentSelected(){
+    var assets=S.assets||[];
+    for(var i=0;i<assets.length;i++){ if(assets[i].id===selectedId) return assets[i]; }
+    return assets.length?assets[0]:null;
+  }
+
+  $("assetArea").addEventListener("click", function(e){
+    var pickEl = e.target.closest("[data-act='pick']");
+    var del = e.target.closest("[data-del]");
+    var tile = e.target.closest(".tile[data-id], .single-item[data-id]");
+    if(del){
+      e.stopPropagation();
+      removeAsset(del.getAttribute("data-del"));
+      return;
+    }
+    if(pickEl){ pickFiles(); return; }
+    if(tile){
+      var id = tile.getAttribute("data-id");
+      selectedId = id;
+      api("/api/select",{method:"POST",body:{id:id}});
+      renderAssets();
+      updatePreview(true);
+    }
+  });
+
+  $("modeSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-mode]"); if(!b)return;
+    mode=b.dataset.mode; localStorage.setItem("dcs_mode",mode);
+    [].forEach.call($("modeSeg").children,function(x){x.classList.toggle("on",x===b);});
+    assetsSig=""; renderAll();
+  });
+
+  function pickFiles(){
+    toast(t("toast_picking"),"warn");
+    api("/api/pick-files",{method:"POST"}).then(function(r){
+      if(r.ok){
+        if(r.added && r.added.length){
+          var last = r.added[r.added.length-1].id;
+          selectedId = last;
+          api("/api/select",{method:"POST",body:{id:last}});
+          toast(t("toast_added",{n:r.added.length}),"ok");
+        }else if(!r.cancelled){
+          toast(t("toast_none"),"err");
+        }
+        poll();
+      }else{
+        toast(r.error||t("toast_pick_failed"),"err");
+      }
+    });
+  }
+
+  function removeAsset(id){
+    api("/api/assets/"+encodeURIComponent(id),{method:"DELETE"}).then(function(r){
+      if(r.ok){ toast(t("toast_removed"),"ok"); selectedId=null; poll(); }
+      else toast(r.error||t("toast_delete_failed"),"err");
+    });
+  }
+
+  /* ---------- 预览 ---------- */
+  function updatePreview(force){
+    var stage=$("stage"), v=$("wpVideo"), g=$("wpGif");
+    var target = (S.enabled && S.current) ? S.current : currentSelected();
+    var id = target ? target.id : null;
+    var kind = target ? target.kind : null;
+    var fit = (S.settings&&S.settings.fit)||"cover";
+    v.style.objectFit=fit; g.style.objectFit=fit;
+
+    if(!id){
+      stage.classList.remove("previewing");
+      if(previewId){ v.pause(); v.removeAttribute("src"); v.load(); g.removeAttribute("src"); }
+      previewId=null; previewKind=null;
+      return;
+    }
+    stage.classList.add("previewing");
+    if(force || id!==previewId || kind!==previewKind){
+      previewId=id; previewKind=kind;
+      if(kind==="gif"){
+        v.pause(); v.removeAttribute("src"); v.load();
+        v.style.display="none"; g.style.display="block";
+        g.src=mediaUrl(id);
+      }else{
+        g.removeAttribute("src"); g.style.display="none"; v.style.display="block";
+        v.src=mediaUrl(id); v.muted=true; v.loop=true;
+        v.play().catch(function(){});
+      }
+    }
+  }
+
+  /* ---------- 状态/控件 ---------- */
+  function syncSwitch(id,on){ $(id).classList.toggle("on",!!on); }
+
+  function renderStatus(){
+    var card=$("statusCard"), dot=$("headDot");
+    var applyBtn=$("btnApply"), releaseBtn=$("btnRelease");
+    card.classList.remove("run","busy"); dot.className="dot";
+    $("trayApp").classList.toggle("show", !!S.enabled);
+
+    var it = currentSelected();
+    if(applying){
+      card.classList.add("busy"); dot.className="dot busy";
+      $("headState").textContent=t("state_applying");
+      $("stTitle").textContent=t("applying_title");
+      $("stSub").textContent=t("applying_sub");
+      applyBtn.disabled=true; applyBtn.textContent=t("applying_btn");
+      releaseBtn.disabled=true;
+      setBanner("busy",t("banner_busy"));
+      return;
+    }
+
+    if(S.enabled && S.current){
+      card.classList.add("run"); dot.className="dot run";
+      $("headState").textContent=t("state_running");
+      $("stTitle").textContent=t("running_title");
+      $("stSub").textContent=S.current.name+
+        " · "+(S.settings.audio?t("audio_on"):t("audio_off"))+
+        (S.settings.loop?" · "+t("loop_on"):"");
+      applyBtn.disabled=!it;
+      applyBtn.textContent = (it && it.id!==S.currentId) ? t("apply_new") : t("reapply");
+      releaseBtn.disabled=false;
+      setBanner("hidden");
+    }else{
+      $("headState").textContent=t("state_idle");
+      $("stTitle").textContent = it ? t("ready_title") : t("st_none");
+      $("stSub").textContent = it ? (t("selected_prefix")+it.name) : t("select_hint");
+      applyBtn.disabled=!it;
+      applyBtn.textContent=t("apply");
+      releaseBtn.disabled=true;
+      if(it) setBanner("idle",t("banner_ready",{name:it.name}));
+      else setBanner("idle",t("banner_default"));
+    }
+  }
+
+  function setBanner(kind,text){
+    var b=$("banner");
+    b.classList.remove("hidden");
+    if(kind==="hidden"){ b.classList.add("hidden"); return; }
+    b.textContent=text;
+  }
+
+  function renderControls(){
+    var st=S.settings||{};
+    syncSwitch("swAudio",st.audio);
+    syncSwitch("swLoop",st.loop);
+    syncSwitch("swFade",st.fade);
+    syncSwitch("swAuto",st.autoStart);
+    [].forEach.call($("fitSeg").children,function(x){
+      x.classList.toggle("on", x.dataset.fit===(st.fit||"cover"));
+    });
+  }
+
+  function renderAssetsIfChanged(){
+    var sig = mode+"|"+lang+"|"+(S.currentId||"")+"|"+S.enabled+"|"+
+      (S.assets||[]).map(function(a){return a.id+":"+a.name+":"+a.size;}).join(",");
+    if(sig!==assetsSig){ assetsSig=sig; renderAssets(); }
+  }
+
+  function renderAll(){
+    if(!S) return;
+    if(!selectedId){ selectedId=S.currentId || ((S.assets[0]||{}).id) || null; }
+    renderAssetsIfChanged();
+    renderStatus();
+    renderControls();
+    updatePreview(false);
+  }
+
+  function poll(){
+    return api("/api/state").then(function(s){
+      if(!s || !s.ok){
+        if(s && s.error==="unauthorized") toast(t("unauthorized"),"err");
+        return;
+      }
+      if(s.settings && (s.settings.language==="en"||s.settings.language==="zh")
+         && s.settings.language!==lang){
+        lang=s.settings.language;
+        localStorage.setItem("dcs_lang",lang);
+        applyStaticI18n();
+        assetsSig="";
+      }
+      S=s;
+      if(selectedId && !(S.assets||[]).some(function(a){return a.id===selectedId;})) selectedId=null;
+      renderAll();
+    }).catch(function(){});
+  }
+
+  /* ---------- 事件 ---------- */
+  $("btnApply").addEventListener("click", function(){
+    var id = selectedId || S.currentId;
+    if(!id){ toast(t("toast_select_first"),"warn"); return; }
+    applying=true; renderStatus();
+    api("/api/apply",{method:"POST",body:{id:id}}).then(function(r){
+      applying=false;
+      if(r.ok){ toast(r.message||t("toast_applied"),"ok"); }
+      else { toast(r.message||t("toast_apply_failed"),"err"); }
+      poll();
+    }).catch(function(){ applying=false; renderStatus(); toast(t("toast_service_down"),"err"); });
+  });
+
+  $("btnRelease").addEventListener("click", function(){
+    api("/api/release",{method:"POST"}).then(function(r){
+      toast(r.message||t("toast_released"),"ok"); poll();
+    });
+  });
+
+  function bindSwitch(id,key){
+    $(id).addEventListener("click", function(){
+      var next = !$(id).classList.contains("on");
+      $(id).classList.toggle("on",next); // 乐观更新
+      var body={}; body[key]=next;
+      api("/api/settings",{method:"POST",body:body}).then(function(r){
+        if(!r.ok){ toast(r.error||t("toast_settings_failed"),"err"); poll(); }
+        else {
+          S.settings=r.settings;
+          if(key==="autoStart") toast(next?t("toast_autostart_on"):t("toast_autostart_off"),"ok");
+        }
+      });
+    });
+  }
+  bindSwitch("swAudio","audio");
+  bindSwitch("swLoop","loop");
+  bindSwitch("swFade","fade");
+  bindSwitch("swAuto","autoStart");
+
+  $("fitSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-fit]"); if(!b)return;
+    var fit=b.dataset.fit;
+    [].forEach.call($("fitSeg").children,function(x){x.classList.toggle("on",x===b);});
+    api("/api/settings",{method:"POST",body:{fit:fit}}).then(function(r){
+      if(r.ok){ S.settings=r.settings; updatePreview(true); }
+    });
+  });
+
+  $("btnLang").addEventListener("click", function(){
+    var next = lang==="en" ? "zh" : "en";
+    lang=next;
+    localStorage.setItem("dcs_lang",lang);
+    applyStaticI18n();
+    assetsSig="";
+    renderAll();
+    api("/api/settings",{method:"POST",body:{language:next}}).then(function(r){
+      if(r.ok && r.settings && S){ S.settings=r.settings; }
+    }).catch(function(){});
+  });
+
+  $("btnClose").addEventListener("click", function(){
+    toast(t("toast_close_hint"),"warn");
+  });
+
+  function tick(){
+    var d=new Date(), p=function(n){return String(n).padStart(2,"0");};
+    $("clockTime").textContent=p(d.getHours())+":"+p(d.getMinutes());
+    $("clockDate").textContent=d.toLocaleDateString(lang==="en"?"en-US":"zh-CN");
+  }
+  setInterval(tick,1000); tick();
+
+  [].forEach.call($("modeSeg").children,function(x){x.classList.toggle("on",x.dataset.mode===mode);});
+  applyStaticI18n();
+  poll();
+  setInterval(poll,2000);
+})();
+</script>
+</body>
+</html>

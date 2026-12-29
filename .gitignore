@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Logs and captured process output
+*.log
+*.out
+*.err
+
+# Local configuration, databases and runtime state
+config.json
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.journal
+*.tmp
+*.bak
+*.pma
+*.dat
+*.baf
+*.baj
+*.dbtmp
+
+# Embedded browser profiles (contain cookies/cache)
+.hl*/
+console-profile/
+kiosk-profile/
+**/console-profile/
+**/kiosk-profile/
+
+# User media and downloaded samples (registered by local path, not shipped)
+assets/
+online-media/
+
+# Empty scratch export
+ui-dom.html
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

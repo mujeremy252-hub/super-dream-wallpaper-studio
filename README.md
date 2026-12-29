@@ -55,7 +55,7 @@ python studio.py
 
 The console opens in its own Edge app window. Use **Add media**, choose a clip, and click **Apply as wallpaper**.
 
-> The signed installer and auto-update flow are still being finalized. This repository currently tracks product presentation and release documentation; the application source is distributed from the local build until the first packaged release is published.
+> The full application source is included in this repository and runs directly from source with Python and Microsoft Edge (see below). The signed Windows installer, code signing, and auto-update flow are still being finalized, so a packaged Release is not available yet.
 
 ## Current status
 

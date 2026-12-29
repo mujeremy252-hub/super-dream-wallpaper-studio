@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<!-- 标题前缀是桌面层内核识别窗口的依据，勿改 -->
+<title>DreamCube Studio WP</title>
+<style>
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+    background:#0b0e14;cursor:none;
+  }
+  .stage{position:fixed;inset:0;}
+  video,#gif{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;background:#0b0e14;
+    opacity:1;
+  }
+  /* 素材切换淡入（实验性“无缝”的第一阶段：换源淡入） */
+  .fade video,.fade #gif{transition:opacity .7s ease;}
+  .is-switching{opacity:0 !important;}
+  #err{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    color:rgba(255,255,255,.72);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;
+    text-align:center;display:none;max-width:70%;
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <video id="video" playsinline autoplay muted loop></video>
+    <img id="gif" alt="" />
+    <div id="err"></div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+  var token = new URLSearchParams(location.search).get("token") || "";
+  var video = document.getElementById("video");
+  var gif = document.getElementById("gif");
+  var errBox = document.getElementById("err");
+  var stage = document.getElementById("stage");
+
+  var currentId = null;
+  var currentKind = null;
+
+  function mediaUrl(id){
+    return "/media/" + encodeURIComponent(id) + "?token=" + encodeURIComponent(token);
+  }
+
+  function showOnly(kind){
+    video.style.display = (kind === "video") ? "block" : "none";
+    gif.style.display   = (kind === "gif")   ? "block" : "none";
+  }
+
+  function applySettings(st){
+    st = st || {};
+    var fit = ({cover:"cover", contain:"contain", fill:"fill"})[st.fit] || "cover";
+    video.style.objectFit = fit;
+    gif.style.objectFit = fit;
+
+    video.loop = st.loop !== false;
+    // 壁纸默认静音；用户在控制台打开声音后，取消静音并尝试续播。
+    var wantMuted = !st.audio;
+    if(video.muted !== wantMuted){
+      video.muted = wantMuted;
+      if(!wantMuted){ video.play().catch(function(){}); }
+    }
+    stage.classList.toggle("fade", !!st.fade);
+  }
+
+  function switchTo(cur, st){
+    var kind = cur.kind === "gif" ? "gif" : "video";
+    currentKind = kind;
+    errBox.style.display = "none";
+
+    if(kind === "gif"){
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      showOnly("gif");
+      if(st && st.fade){ gif.classList.add("is-switching"); }
+      gif.src = mediaUrl(cur.id);
+      gif.onload = function(){ gif.classList.remove("is-switching"); };
+      gif.onerror = function(){
+        errBox.textContent = ((navigator.language||"").toLowerCase().indexOf("zh")===0
+          ? "GIF 加载失败：" : "Failed to load GIF: ") + (cur.name || "");
+        errBox.style.display = "block";
+      };
+    }else{
+      gif.removeAttribute("src");
+      showOnly("video");
+      if(st && st.fade){ video.classList.add("is-switching"); }
+      video.src = mediaUrl(cur.id);
+      video.muted = !(st && st.audio);
+      video.loop = !(st && st.loop === false);
+      var p = video.play();
+      if(p && p.then){
+        p.then(function(){ video.classList.remove("is-switching"); })
+         .catch(function(){ video.classList.remove("is-switching"); });
+      }else{
+        video.classList.remove("is-switching");
+      }
+      video.onerror = function(){
+        errBox.textContent = ((navigator.language||"").toLowerCase().indexOf("zh")===0
+          ? "视频加载失败（可能缺少解码器）："
+          : "Failed to load video (a decoder may be missing): ") + (cur.name || "");
+        errBox.style.display = "block";
+      };
+    }
+  }
+
+  function clearPlayback(){
+    currentId = null;
+    try{ video.pause(); video.removeAttribute("src"); video.load(); }catch(e){}
+    gif.removeAttribute("src");
+    showOnly(null);
+    video.style.display = "none";
+    gif.style.display = "none";
+  }
+
+  function applyState(s){
+    applySettings(s.settings);
+    var active = s.enabled && s.current && s.current.id;
+    if(!active){
+      if(currentId !== null){ clearPlayback(); }
+      return;
+    }
+    if(s.current.id !== currentId){
+      currentId = s.current.id;
+      switchTo(s.current, s.settings);
+    }
+  }
+
+  function poll(){
+    fetch("/api/state?token=" + encodeURIComponent(token), {
+      headers: { "X-DCS-Token": token },
+      cache: "no-store"
+    }).then(function(r){ return r.json(); })
+      .then(function(s){ if(s && s.ok){ applyState(s); } })
+      .catch(function(){});
+  }
+
+  showOnly(null);
+  poll();
+  setInterval(poll, 1500);
+})();
+</script>
+</body>
+</html>
